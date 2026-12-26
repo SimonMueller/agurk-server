@@ -74,10 +74,23 @@ function isEveryCardInPlayerHand(availableCards: Card[], playedCards: Card[]): b
   return playedCards.every(card => availableCards.find(partial(cardEquals, [card])));
 }
 
-function isEveryCardRankHigherOrEqualThanCurrentMax(cyclePlayedCards: Card[], playedCards: Card[]): boolean {
-  const cyclePlayedCardRanks = cyclePlayedCards.map(mapCardRanks);
-  const playedCardRanks = playedCards.map(mapCardRanks);
-  return playedCardRanks.every(rank => rank >= Math.max(...cyclePlayedCardRanks));
+function meetsLead(cards: Card[], leadingRank: number | undefined): boolean {
+  return leadingRank === undefined || cards.every(card => card.rank >= leadingRank);
+}
+
+export function findCycleLead(turns: ValidTurn[]): { leadingRank?: number; highestTurns: ValidTurn[] } {
+  let leadingRank: number | undefined;
+  let highestTurns: ValidTurn[] = [];
+
+  turns.forEach((turn) => {
+    if (meetsLead(turn.cards, leadingRank)) {
+      const rank = Math.max(...turn.cards.map(mapCardRanks));
+      highestTurns = rank === leadingRank ? [...highestTurns, turn] : [turn];
+      leadingRank = rank;
+    }
+  });
+
+  return { leadingRank, highestTurns };
 }
 
 function isEveryCardOfLowestRank(availableCards: Card[], playedCards: Card[]): boolean {
@@ -87,11 +100,11 @@ function isEveryCardOfLowestRank(availableCards: Card[], playedCards: Card[]): b
 }
 
 function isEveryCardOfValidRank(
-  cyclePlayedCards: Card[],
+  leadingRank: number | undefined,
   availableCards: Card[],
   playedCards: Card[],
 ): boolean {
-  return isEveryCardRankHigherOrEqualThanCurrentMax(cyclePlayedCards, playedCards)
+  return meetsLead(playedCards, leadingRank)
     || isEveryCardOfLowestRank(availableCards, playedCards);
 }
 
@@ -110,7 +123,7 @@ function isMatchingEveryTurnRule(
   previousTurnCardCount: number,
   availableCards: Card[],
   playedCards: Card[],
-  cyclePlayedCards: Card[],
+  leadingRank: number | undefined,
 ): boolean {
   return [
     isValidCardCount(playedCards),
@@ -118,12 +131,10 @@ function isMatchingEveryTurnRule(
     isMatchingCycleCardCount(turnCount, previousTurnCardCount, playedCards),
     isEveryCardInPlayerHand(availableCards, playedCards),
     isMatchingCardRanksIfFirstTurn(turnCount, playedCards),
-    isEveryCardOfValidRank(cyclePlayedCards, availableCards, playedCards),
+    isEveryCardOfValidRank(leadingRank, availableCards, playedCards),
     isLastTurnSingleCard(availableCards, playedCards),
   ].every(value => value);
 }
-
-const mapTurnCards = (turn: ValidatedTurn): Card[] => turn.cards;
 
 export function validateTurn(turnToValidate: Turn, cycleState: CycleState): ValidatedTurn {
   const previousValidTurns = cycleState.turns.filter((turn): turn is ValidTurn => turn.valid);
@@ -132,14 +143,14 @@ export function validateTurn(turnToValidate: Turn, cycleState: CycleState): Vali
   const turnCount = previousValidTurns.length;
   const firstTurn = head(previousValidTurns);
   const previousTurnCardCount = firstTurn ? firstTurn.cards.length : 0;
-  const cyclePlayedCards = chain(mapTurnCards, previousValidTurns);
+  const { leadingRank } = findCycleLead(previousValidTurns);
 
   const valid = isMatchingEveryTurnRule(
     turnCount,
     previousTurnCardCount,
     availableCards,
     playedCards,
-    cyclePlayedCards,
+    leadingRank,
   );
   return valid
     ? { ...turnToValidate, valid }

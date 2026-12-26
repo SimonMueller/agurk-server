@@ -4,6 +4,7 @@ import {
 import PlayerFactory from '../factories/player';
 import createMockedRoomApi from '../mocks/roomApi';
 import playCycle from '../../src/game/cycle';
+import { chooseCycleStartingPlayerId } from '../../src/game/rules';
 import { RoundState } from '../../src/types/round';
 import { Hand } from '../../src/types/hand';
 
@@ -58,6 +59,37 @@ describe('play cycle', () => {
       highestTurns: [expectedPlayer1Turn],
       lowestTurns: [expectedPlayer2Turn],
     });
+  });
+
+  test('a discard neither raises the rank to beat nor wins the cycle', async () => {
+    const opener = PlayerFactory.build();
+    const discarder = PlayerFactory.build();
+    const responder = PlayerFactory.build();
+    const players = [opener, discarder, responder];
+    const pair = [createSuitCard(5, Suits.CLUBS), createSuitCard(5, Suits.HEARTS)];
+    const discard = [createSuitCard(4, Suits.CLUBS), createSuitCard(8, Suits.CLUBS)];
+    const response = [createSuitCard(5, Suits.SPADES), createSuitCard(7, Suits.SPADES)];
+    const round: RoundState = {
+      cycles: [],
+      outPlayers: [],
+      playerIds: players.map(player => player.id),
+      initialHands: {
+        [opener.id]: [...pair, createSuitCard(3, Suits.CLUBS)],
+        [discarder.id]: [...discard, createSuitCard(9, Suits.CLUBS)],
+        [responder.id]: [...response, createSuitCard(2, Suits.CLUBS)],
+      },
+    };
+    opener.api.requestCards.mockResolvedValue(pair);
+    discarder.api.requestCards.mockResolvedValue(discard);
+    responder.api.requestCards.mockResolvedValue(response);
+    const room = createMockedRoomApi();
+
+    const cycle = await playCycle(players, round, room);
+
+    expect(cycle.turns.map(turn => turn.valid)).toEqual([true, true, true]);
+    expect(cycle.highestTurns).toEqual([cycle.turns[2]]);
+    expect(room.broadcastEndCycle).toHaveBeenCalledWith([], [responder.id], expect.any(Number));
+    expect(chooseCycleStartingPlayerId({ ...round, cycles: [cycle] })).toBe(responder.id);
   });
 
   test('all players out because no valid turns in cycle ', async () => {
