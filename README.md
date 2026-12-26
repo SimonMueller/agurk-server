@@ -34,10 +34,10 @@ If `NODE_ENV ` is not set, a default value of `development` is used.
 4. After the first round, where the dealer/shuffler is chosen randomly, the winner of the last round is always chosen (from now on called _Player 1_).
 5. The suits of the cards are not relevant and only the rank is.
 6. _Player 1_ can play any card he likes. He is allowed to play multiple cards but only if the cards are of the same rank and if one card remains in his hand.
-7. Each Player has to play the same amount of cards than _Player 1_. They are only allowed to play cards that are all higher or same than the highest card that was played previously. If they are unable to play a card with a higher or same rank they have to play their lowest cards.
-8. The Players are always allowed to play their lowest cards.
+7. Each player must play as many cards as _Player 1_. To take the lead, every card played must match or exceed the highest card of the current leading turn. The highest card of the new leading turn sets the rank to beat.
+8. Players may always play their lowest cards and must do so if they cannot take the lead. If any of those cards falls below the rank to beat, the whole turn is a discard. It cannot win the cycle or change the rank to beat. For example, after 5, 5 and a discard of 4, 8, a player can take the lead with 5, 7. The rank to beat is now 7.
 9. A round consists of multiple cycles where each player gets to take one turn.
-10. The starting player for each cycle is the player that played the highest(most recent) card in the last cycle or in the first cycle of a round it is _Player 1_.
+10. _Player 1_ starts the first cycle of a round. The last player to take the lead in each cycle starts the next one, including when they matched the leading rank.
 11. A round is played until every Player only has one card remaining.
 12. After every round the remaining card is compared with the other players and the players with the highest card have to add the rank of the card to their penalty. Each player starts with a penalty of zero.
 13. The player with the lowest card wins this round and is now _Player 1_ for the next one. If multiple players have the same card of the lowest rank then each player picks a card from the remaining deck and the one with the lowest card will be _Player 1_ (randomly chosen).

@@ -5,12 +5,46 @@ import {
   calculateCardCountToDeal,
   chooseCycleStartingPlayerId,
   chooseRoundWinner,
+  findCycleLead,
   isPenaltySumThresholdExceeded,
   isValidPlayerCount,
 } from '../../src/game/rules';
 import createDealer from '../../src/game/dealer';
 import PlayerId from '../factories/playerId';
 import { RoundState } from '../../src/types/round';
+
+describe('cycle lead', () => {
+  test('a discard matching the leading rank with only one card cannot tie', () => {
+    const pair: ValidTurn = {
+      playerId: 'A', valid: true, cards: [createSuitCard(5, Suits.CLUBS), createSuitCard(5, Suits.SPADES)],
+    };
+    const discard: ValidTurn = {
+      playerId: 'B', valid: true, cards: [createSuitCard(4, Suits.HEARTS), createSuitCard(5, Suits.HEARTS)],
+    };
+
+    expect(findCycleLead([pair, discard]).highestTurns).toEqual([pair]);
+  });
+
+  test('the higher card of a successful response sets the rank for the next player', () => {
+    const turns: ValidTurn[] = [
+      { playerId: 'A', valid: true, cards: [createSuitCard(5, Suits.CLUBS), createSuitCard(5, Suits.SPADES)] },
+      { playerId: 'B', valid: true, cards: [createSuitCard(5, Suits.HEARTS), createSuitCard(7, Suits.HEARTS)] },
+      { playerId: 'C', valid: true, cards: [createSuitCard(6, Suits.CLUBS), createSuitCard(9, Suits.CLUBS)] },
+    ];
+
+    expect(findCycleLead(turns)).toEqual({ leadingRank: 7, highestTurns: [turns[1]] });
+  });
+
+  test('all tied highest final cards still count for penalties in play order', () => {
+    const turns: ValidTurn[] = [
+      { playerId: 'A', valid: true, cards: [createSuitCard(9, Suits.CLUBS)] },
+      { playerId: 'B', valid: true, cards: [createSuitCard(4, Suits.HEARTS)] },
+      { playerId: 'C', valid: true, cards: [createSuitCard(9, Suits.SPADES)] },
+    ];
+
+    expect(findCycleLead(turns).highestTurns).toEqual([turns[0], turns[2]]);
+  });
+});
 
 describe('player count in valid range', () => {
   test('-10 players', () => {

@@ -1,6 +1,6 @@
 import config from 'config';
 import {
-  ascend, chain, descend, differenceWith, head, identity, sort,
+  ascend, chain, differenceWith, head, identity, sort,
 } from 'ramda';
 import {
   Card, cardEquals, InvalidTurn, OutPlayer, PlayerId, Rank, ValidatedTurn, ValidTurn,
@@ -11,6 +11,7 @@ import { Player } from '../types/player';
 import { RoomApi } from '../types/room';
 import { RoundState } from '../types/round';
 import { mapPlayersToPlayerIds } from './common';
+import { findCycleLead } from './rules';
 import playTurn from './turn';
 import { delay } from '../util';
 
@@ -31,8 +32,6 @@ function filterTurnsIncludingCardRank(turns: ValidTurn[], cardRank: Rank): Valid
 
 const compareCardRankAsc = ascend(identity);
 
-const compareCardRankDesc = descend(identity);
-
 function findRanksPlayedInTurns(turns: ValidTurn[]): Rank[] {
   const cardsPlayedInTurns = chain(mapTurnCards, turns);
   return cardsPlayedInTurns.map(mapCardRank);
@@ -52,14 +51,6 @@ function findLowestRankTurns(turns: ValidTurn[]): ValidTurn[] {
     ? filterTurnsIncludingCardRank(turns, lowestRank)
     : [];
 }
-
-const findHighestRankTurns = (turns: ValidTurn[]): ValidTurn[] => {
-  const ranksPlayedInTurns: Rank[] = findRanksPlayedInTurns(turns);
-  const highestRank = findFirstRankAfterSortBy(compareCardRankDesc, ranksPlayedInTurns);
-  return highestRank
-    ? filterTurnsIncludingCardRank(turns, highestRank)
-    : [];
-};
 
 function filterAvailableCardsFromPlayerHand(hand: Hand, playerId: PlayerId, turns: ValidTurn[]): Card[] {
   const playerTurns = turns.filter(turn => turn.playerId === playerId);
@@ -184,7 +175,7 @@ export default async function play(
 
   const { turns } = cycleState;
   const validCycleTurns = turns.filter((turn): turn is ValidTurn => turn.valid);
-  const highestTurns = findHighestRankTurns(validCycleTurns);
+  const { highestTurns } = findCycleLead(validCycleTurns);
   const lowestTurns = findLowestRankTurns(validCycleTurns);
   const highestTurnPlayers = highestTurns.map(turn => turn.playerId);
 
